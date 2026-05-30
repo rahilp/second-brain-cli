@@ -1,13 +1,13 @@
-import { readFileSync } from 'fs'
 import ora from 'ora'
 import chalk from 'chalk'
 import { remember } from '../client.js'
+import { enqueue, isNetworkError } from '../queue.js'
 
 function readStdin(): Promise<string> {
   return new Promise((resolve) => {
     let data = ''
     process.stdin.setEncoding('utf-8')
-    process.stdin.on('data', (chunk) => { data += chunk })
+    process.stdin.on('data', (chunk: string) => { data += chunk })
     process.stdin.on('end', () => resolve(data.trim()))
   })
 }
@@ -37,7 +37,13 @@ export async function runRemember(text: string | undefined, options: { tags?: st
     spinner.stop()
     console.log(chalk.green('✓') + chalk.bold(' Memory saved') + chalk.dim(`  (id: ${result.id})`))
   } catch (err) {
-    spinner.fail(chalk.red(`Failed to save: ${(err as Error).message}`))
-    process.exit(1)
+    if (isNetworkError(err)) {
+      enqueue('remember', { content, tags })
+      spinner.stop()
+      console.log(chalk.yellow('⏳') + chalk.bold(' Saved offline') + chalk.dim('  — will sync when connected'))
+    } else {
+      spinner.fail(chalk.red(`Failed to save: ${(err as Error).message}`))
+      process.exit(1)
+    }
   }
 }
