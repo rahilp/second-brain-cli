@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander'
+import chalk from 'chalk'
 import { configExists } from './config.js'
 import { runSetup } from './commands/setup.js'
 import { runRemember } from './commands/remember.js'
@@ -8,6 +9,38 @@ import { runList } from './commands/list.js'
 import { runAppend } from './commands/append.js'
 import { runForget } from './commands/forget.js'
 import { runStats } from './commands/stats.js'
+import { peek, dequeue, isNetworkError } from './queue.js'
+import { remember, append, forget } from './client.js'
+
+async function syncQueue(): Promise<void> {
+  const items = peek()
+  if (!items.length) return
+
+  let synced = 0
+  for (const item of items) {
+    try {
+      if (item.type === 'remember') {
+        const p = item.payload as { content: string; tags: string[] }
+        await remember(p.content, p.tags)
+      } else if (item.type === 'append') {
+        const p = item.payload as { id: string; content: string }
+        await append(p.id, p.content)
+      } else if (item.type === 'forget') {
+        const p = item.payload as { id: string }
+        await forget(p.id)
+      }
+      dequeue(item.id)
+      synced++
+    } catch (err) {
+      if (isNetworkError(err)) break
+      dequeue(item.id)
+    }
+  }
+
+  if (synced > 0) {
+    console.log(chalk.green(`✓ Synced ${synced} offline ${synced === 1 ? 'item' : 'items'}\n`))
+  }
+}
 
 async function ensureConfig(): Promise<void> {
   if (!configExists()) {
@@ -35,6 +68,7 @@ program
   .option('-t, --tags <tags>', 'Comma-separated tags, e.g. work,decisions')
   .action(async (text: string | undefined, options: { tags?: string }) => {
     await ensureConfig()
+    await syncQueue()
     await runRemember(text, options)
   })
 
@@ -45,6 +79,7 @@ program
   .option('-t, --tags <tags>', 'Filter by tags, e.g. work,decisions')
   .action(async (query: string, options: { limit?: string; tags?: string }) => {
     await ensureConfig()
+    await syncQueue()
     await runRecall(query, options)
   })
 
@@ -54,6 +89,7 @@ program
   .option('-l, --limit <n>', 'Number of results', '10')
   .action(async (options: { limit?: string }) => {
     await ensureConfig()
+    await syncQueue()
     await runList(options)
   })
 
@@ -62,6 +98,7 @@ program
   .description('Append text to an existing memory')
   .action(async (id: string, text: string) => {
     await ensureConfig()
+    await syncQueue()
     await runAppend(id, text)
   })
 
@@ -70,6 +107,7 @@ program
   .description('Delete a memory by id')
   .action(async (id: string) => {
     await ensureConfig()
+    await syncQueue()
     await runForget(id)
   })
 
@@ -78,6 +116,7 @@ program
   .description('Show memory count and top tags')
   .action(async () => {
     await ensureConfig()
+    await syncQueue()
     await runStats()
   })
 
