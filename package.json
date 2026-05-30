@@ -1,0 +1,54 @@
+{
+  "name": "second-brain-cli",
+  "version": "0.1.0",
+  "description": "CLI for Second Brain — give your terminal a persistent AI memory layer",
+  "type": "module",
+  "bin": {
+    "brain": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist/"
+  ],
+  "scripts": {
+    "build": "tsc && chmod +x dist/index.js",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "second-brain",
+    "memory",
+    "ai",
+    "cli",
+    "brain",
+    "recall"
+  ],
+  "author": "rahilp",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rahilp/second-brain-cli"
+  },
+  "dependencies": {
+    "boxen": "^8.0.1",
+    "chalk": "^5.6.2",
+    "commander": "^15.0.0",
+    "figlet": "^1.11.0",
+    "inquirer": "^14.0.1",
+    "ora": "^9.4.0"
+  },
+  "devDependencies": {
+    "@types/boxen": "^2.1.0",
+    "@types/figlet": "^1.7.0",
+    "@types/inquirer": "^9.0.9",
+    "@types/node": "^25.9.1",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
