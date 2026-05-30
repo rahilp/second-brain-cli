@@ -128,7 +128,7 @@ export async function runSetup(): Promise<void> {
             chalk.yellow('brain is not yet available as a global command.'),
             '',
             '  Install it globally:',
-            chalk.bold('    npm install -g second-brain-cli'),
+            chalk.bold('    npm install -g second-brain-cf-cli'),
             '',
             '  Or link your local build for development:',
             chalk.bold('    npm link'),

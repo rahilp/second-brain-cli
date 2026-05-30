@@ -1,5 +1,5 @@
 {
-  "name": "second-brain-cli",
+  "name": "second-brain-cf-cli",
   "version": "0.1.0",
   "description": "CLI for Second Brain — give your terminal a persistent AI memory layer",
   "type": "module",
