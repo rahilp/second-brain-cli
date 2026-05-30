@@ -8,11 +8,7 @@ export async function runStats(): Promise<void> {
     const data = await stats()
     spinner.stop()
 
-    const topTags = Object.entries(data.tags ?? {})
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([tag, count]) => `${tag} (${count})`)
-      .join('  ')
+    const topTags = (data.top_tags ?? []).join('  ')
 
     console.log()
     console.log(`  Total memories:   ${chalk.bold(String(data.count))}`)

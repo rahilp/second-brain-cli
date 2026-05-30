@@ -1,4 +1,5 @@
 import { loadConfig } from './config.js'
+import { mcpToolCall } from './mcpClient.js'
 
 export interface Memory {
   id: string
@@ -14,8 +15,11 @@ export interface CountResponse {
 }
 
 export interface RememberResponse {
-  id: string
-  status: string
+  ok: boolean
+  id?: string
+  duplicate?: boolean
+  matchId?: string
+  message?: string
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -46,16 +50,16 @@ export async function apiCount(workerUrl: string, authToken: string): Promise<Co
 }
 
 export async function remember(content: string, tags: string[] = []): Promise<RememberResponse> {
-  return request<RememberResponse>('/remember', {
+  return request<RememberResponse>('/capture', {
     method: 'POST',
     body: JSON.stringify({ content, tags, source: 'cli' }),
   })
 }
 
-export async function recall(query: string, limit = 5, tags: string[] = []): Promise<Memory[]> {
-  const params = new URLSearchParams({ q: query, n: String(limit) })
-  if (tags.length) params.set('tags', tags.join(','))
-  return request<Memory[]>(`/recall?${params}`)
+export async function recall(query: string, limit = 5, tags: string[] = []): Promise<string> {
+  const args: Record<string, unknown> = { query, topK: limit }
+  if (tags.length) args.tag = tags[0]
+  return mcpToolCall('recall', args)
 }
 
 export async function list(limit = 10): Promise<Memory[]> {
@@ -65,17 +69,14 @@ export async function list(limit = 10): Promise<Memory[]> {
 export async function append(id: string, content: string): Promise<RememberResponse> {
   return request<RememberResponse>('/append', {
     method: 'POST',
-    body: JSON.stringify({ id, content }),
+    body: JSON.stringify({ id, addition: content }),
   })
 }
 
-export async function forget(id: string): Promise<{ success: boolean }> {
-  return request<{ success: boolean }>('/forget', {
-    method: 'POST',
-    body: JSON.stringify({ id }),
-  })
+export async function forget(id: string): Promise<void> {
+  await mcpToolCall('forget', { id })
 }
 
-export async function stats(): Promise<{ count: number; tags: Record<string, number> }> {
-  return request<{ count: number; tags: Record<string, number> }>('/stats')
+export async function stats(): Promise<{ count: number; avg_importance: number | null; top_tags: string[] }> {
+  return request<{ count: number; avg_importance: number | null; top_tags: string[] }>('/stats')
 }

@@ -4,8 +4,18 @@ import inquirer from 'inquirer'
 import ora from 'ora'
 import boxen from 'boxen'
 import { createInterface } from 'readline'
+import { execSync } from 'child_process'
 import { apiCount } from '../client.js'
 import { saveConfig } from '../config.js'
+
+function isBrainInPath(): boolean {
+  try {
+    execSync('which brain', { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
 
 function banner(): void {
   const second = figlet.textSync('SECOND', { font: 'ANSI Shadow' })
@@ -13,7 +23,8 @@ function banner(): void {
     .split('\n')
     .map((l) => ' '.repeat(25) + l)
     .join('\n')
-  console.log(chalk.cyan(second + brain))
+  console.log(chalk.cyan(second))
+  console.log(chalk.cyan(brain))
   console.log(chalk.dim('\n             Your personal AI memory — everywhere you work.\n'))
 }
 
@@ -107,6 +118,24 @@ export async function runSetup(): Promise<void> {
       spinner.fail(chalk.red(`Could not connect: ${(err as Error).message}`))
       console.log(chalk.dim('  Please check your Worker URL and Auth Token and try again.\n'))
     }
+  }
+
+  if (!isBrainInPath()) {
+    console.log(
+      '\n' +
+        boxen(
+          [
+            chalk.yellow('brain is not yet available as a global command.'),
+            '',
+            '  Install it globally:',
+            chalk.bold('    npm install -g second-brain-cli'),
+            '',
+            '  Or link your local build for development:',
+            chalk.bold('    npm link'),
+          ].join('\n'),
+          { padding: 1, borderStyle: 'round', borderColor: 'yellow' }
+        )
+    )
   }
 
   await waitForEnter('\n  Press Enter to start using Second Brain › ')

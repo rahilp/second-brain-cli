@@ -35,7 +35,11 @@ export async function runRemember(text: string | undefined, options: { tags?: st
   try {
     const result = await remember(content, tags)
     spinner.stop()
-    console.log(chalk.green('✓') + chalk.bold(' Memory saved') + chalk.dim(`  (id: ${result.id})`))
+    if (!result.ok && result.duplicate) {
+      console.log(chalk.yellow('⚠') + chalk.bold(' Duplicate detected') + chalk.dim(`  (matched: ${result.matchId})`))
+    } else {
+      console.log(chalk.green('✓') + chalk.bold(' Memory saved') + (result.id ? chalk.dim(`  (id: ${result.id})`) : ''))
+    }
   } catch (err) {
     if (isNetworkError(err)) {
       enqueue('remember', { content, tags })
