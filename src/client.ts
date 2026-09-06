@@ -1,6 +1,14 @@
 import { loadConfig } from './config.js'
 import { mcpToolCall } from './mcpClient.js'
 
+export type WorkspaceLayer = 'personal' | 'company'
+
+export const WORKSPACE_LAYERS: readonly WorkspaceLayer[] = ['personal', 'company']
+
+export function isWorkspaceLayer(value: string): value is WorkspaceLayer {
+  return (WORKSPACE_LAYERS as readonly string[]).includes(value)
+}
+
 export interface Memory {
   id: string
   content: string
@@ -8,6 +16,8 @@ export interface Memory {
   source: string
   created_at: string
   score?: number
+  workspace?: WorkspaceLayer
+  actor_name?: string | null
 }
 
 export interface CountResponse {
@@ -49,21 +59,25 @@ export async function apiCount(workerUrl: string, authToken: string): Promise<Co
   return res.json() as Promise<CountResponse>
 }
 
-export async function remember(content: string, tags: string[] = []): Promise<RememberResponse> {
+export async function remember(content: string, tags: string[] = [], workspace?: WorkspaceLayer): Promise<RememberResponse> {
+  const body: Record<string, unknown> = { content, tags, source: 'cli' }
+  if (workspace) body.workspace = workspace
   return request<RememberResponse>('/capture', {
     method: 'POST',
-    body: JSON.stringify({ content, tags, source: 'cli' }),
+    body: JSON.stringify(body),
   })
 }
 
-export async function recall(query: string, limit = 5, tags: string[] = []): Promise<string> {
+export async function recall(query: string, limit = 5, tags: string[] = [], workspace?: WorkspaceLayer): Promise<string> {
   const args: Record<string, unknown> = { query, topK: limit }
   if (tags.length) args.tag = tags[0]
+  if (workspace) args.workspace = workspace
   return mcpToolCall('recall', args)
 }
 
-export async function list(limit = 10): Promise<Memory[]> {
-  return request<Memory[]>(`/list?n=${limit}`)
+export async function list(limit = 10, workspace?: WorkspaceLayer): Promise<Memory[]> {
+  const ws = workspace ? `&workspace=${workspace}` : ''
+  return request<Memory[]>(`/list?n=${limit}${ws}`)
 }
 
 export async function append(id: string, content: string): Promise<RememberResponse> {

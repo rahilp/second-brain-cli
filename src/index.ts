@@ -10,7 +10,7 @@ import { runAppend } from './commands/append.js'
 import { runForget } from './commands/forget.js'
 import { runStats } from './commands/stats.js'
 import { peek, dequeue, isNetworkError } from './queue.js'
-import { remember, append, forget } from './client.js'
+import { remember, append, forget, isWorkspaceLayer, type WorkspaceLayer } from './client.js'
 
 async function syncQueue(): Promise<void> {
   const items = peek()
@@ -20,8 +20,8 @@ async function syncQueue(): Promise<void> {
   for (const item of items) {
     try {
       if (item.type === 'remember') {
-        const p = item.payload as { content: string; tags: string[] }
-        await remember(p.content, p.tags)
+        const p = item.payload as { content: string; tags: string[]; workspace?: WorkspaceLayer }
+        await remember(p.content, p.tags, p.workspace)
       } else if (item.type === 'append') {
         const p = item.payload as { id: string; content: string }
         await append(p.id, p.content)
@@ -48,6 +48,15 @@ async function ensureConfig(): Promise<void> {
   }
 }
 
+function workspaceOption(value: string | undefined): WorkspaceLayer | undefined {
+  if (!value) return undefined
+  if (!isWorkspaceLayer(value)) {
+    console.error(chalk.red(`Invalid --workspace "${value}". Use "personal" or "company".`))
+    process.exit(1)
+  }
+  return value
+}
+
 const program = new Command()
 
 program
@@ -66,10 +75,11 @@ program
   .command('remember [text]')
   .description('Save a memory (reads stdin if no text provided)')
   .option('-t, --tags <tags>', 'Comma-separated tags, e.g. work,decisions')
-  .action(async (text: string | undefined, options: { tags?: string }) => {
+  .option('-w, --workspace <layer>', 'Target layer: "personal" or "company" (shared team layer)')
+  .action(async (text: string | undefined, options: { tags?: string; workspace?: string }) => {
     await ensureConfig()
     await syncQueue()
-    await runRemember(text, options)
+    await runRemember(text, { tags: options.tags, workspace: workspaceOption(options.workspace) })
   })
 
 program
@@ -77,20 +87,22 @@ program
   .description('Search your memories semantically')
   .option('-l, --limit <n>', 'Number of results', '5')
   .option('-t, --tags <tags>', 'Filter by tags, e.g. work,decisions')
-  .action(async (query: string, options: { limit?: string; tags?: string }) => {
+  .option('-w, --workspace <layer>', 'Restrict search to one layer: "personal" or "company"')
+  .action(async (query: string, options: { limit?: string; tags?: string; workspace?: string }) => {
     await ensureConfig()
     await syncQueue()
-    await runRecall(query, options)
+    await runRecall(query, { limit: options.limit, tags: options.tags, workspace: workspaceOption(options.workspace) })
   })
 
 program
   .command('list')
   .description('List recent memories')
   .option('-l, --limit <n>', 'Number of results', '10')
-  .action(async (options: { limit?: string }) => {
+  .option('-w, --workspace <layer>', 'Restrict listing to one layer: "personal" or "company"')
+  .action(async (options: { limit?: string; workspace?: string }) => {
     await ensureConfig()
     await syncQueue()
-    await runList(options)
+    await runList({ limit: options.limit, workspace: workspaceOption(options.workspace) })
   })
 
 program

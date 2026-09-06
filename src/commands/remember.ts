@@ -1,6 +1,6 @@
 import ora from 'ora'
 import chalk from 'chalk'
-import { remember } from '../client.js'
+import { remember, type WorkspaceLayer } from '../client.js'
 import { enqueue, isNetworkError } from '../queue.js'
 
 function readStdin(): Promise<string> {
@@ -12,8 +12,9 @@ function readStdin(): Promise<string> {
   })
 }
 
-export async function runRemember(text: string | undefined, options: { tags?: string }): Promise<void> {
+export async function runRemember(text: string | undefined, options: { tags?: string; workspace?: WorkspaceLayer }): Promise<void> {
   const tags = options.tags ? options.tags.split(',').map((t) => t.trim()).filter(Boolean) : []
+  const workspace = options.workspace
 
   let content = text ?? ''
 
@@ -33,7 +34,7 @@ export async function runRemember(text: string | undefined, options: { tags?: st
 
   const spinner = ora('Saving...').start()
   try {
-    const result = await remember(content, tags)
+    const result = await remember(content, tags, workspace)
     spinner.stop()
     if (!result.ok && result.duplicate) {
       console.log(chalk.yellow('⚠') + chalk.bold(' Duplicate detected') + chalk.dim(`  (matched: ${result.matchId})`))
@@ -42,7 +43,7 @@ export async function runRemember(text: string | undefined, options: { tags?: st
     }
   } catch (err) {
     if (isNetworkError(err)) {
-      enqueue('remember', { content, tags })
+      enqueue('remember', { content, tags, workspace })
       spinner.stop()
       console.log(chalk.yellow('⏳') + chalk.bold(' Saved offline') + chalk.dim('  — will sync when connected'))
     } else {
