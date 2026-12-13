@@ -3,13 +3,15 @@
 A CLI for [Second Brain](https://github.com/rahilp/second-brain-cloudflare) — give your terminal a persistent AI memory layer that works across every session and every tool.
 
 ```
-npm install -g second-brain-cli
+npm install -g second-brain-cf-cli
 ```
+
+Note: the npm package is `second-brain-cf-cli`. The similarly named `second-brain-cli` package is unrelated and does not provide the `brain` command.
 
 Or without installing:
 
 ```
-npx second-brain-cli
+npx second-brain-cf-cli
 ```
 
 ---
