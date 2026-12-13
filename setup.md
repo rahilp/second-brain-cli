@@ -95,17 +95,17 @@ The tarball should contain only `dist/` files, `package.json`, and `README.md`.
 
 ```bash
 npm publish
-# Available at: https://www.npmjs.com/package/second-brain-cli
+# Available at: https://www.npmjs.com/package/second-brain-cf-cli
 ```
 
 ### Verify after publish
 
 ```bash
-npm install -g second-brain-cli
+npm install -g second-brain-cf-cli
 brain --help
 brain setup
 
-npx second-brain-cli --help   # test without global install
+npx second-brain-cf-cli --help   # test without global install
 ```
 
 ### Version bumps
